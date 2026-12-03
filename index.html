@@ -948,8 +948,10 @@ function addUser(t){
   d.innerHTML=`<div class="bbl">${t}</div>`;
   box.appendChild(d);box.scrollTop=box.scrollHeight;
 }
+try{var _o=new URLSearchParams(location.search).get('origem');if(_o)sessionStorage.setItem('mmhc_origem',_o.toLowerCase().slice(0,40));}catch(e){}
 function saveLead(l){
-  fetch('/api/lead',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nome:l.nome||'',email:l.email||'',whatsapp:l.whatsapp||'',negocio:l.negocio||'',problema:l.problema||'',impacto:l.impacto||'',solucao:l.solucao||'',servico:l.servico||'',fase:l.fase||'Só explorou'})}).catch(()=>{});
+  var origem='';try{origem=sessionStorage.getItem('mmhc_origem')||'';}catch(e){}
+  fetch('/api/lead',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({nome:l.nome||'',email:l.email||'',whatsapp:l.whatsapp||'',negocio:l.negocio||'',problema:l.problema||'',impacto:l.impacto||'',solucao:l.solucao||'',servico:l.servico||'',fase:l.fase||'Só explorou',origem:origem})}).catch(()=>{});
 }
 function addBot(text){
   const leadM=text.match(/\[LEAD\]([\s\S]*?)\[\/LEAD\]/);
