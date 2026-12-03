@@ -4,8 +4,7 @@
 
 export async function onRequestPost(context) {
   try {
-    const { nome, email, whatsapp, negocio, problema, impacto, solucao, servico, fase } = await context.request.json();
-
+       const { nome, email, whatsapp, negocio, problema, impacto, solucao, servico, fase, origem } = await context.request.json();
     if (!nome && !email && !whatsapp) {
       return json({ ok: false, erro: 'lead vazio' }, 400);
     }
@@ -30,7 +29,7 @@ export async function onRequestPost(context) {
             nome, email, whatsapp,
             negocio, problema, impacto,
             solucao, servico, fase,
-            origem: 'Maya — mmhc-ia.com'
+             origem: origem || ''
           })
         }).catch(() => {})
       );
