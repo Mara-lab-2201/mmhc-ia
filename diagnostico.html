@@ -48,6 +48,7 @@
   .check input { margin-top:4px; }
   .aviso { font-size:.85rem; color:var(--texto-suave); margin-top:14px; }
   @media print { body{background:#fff;color:#000;} .card{border:1px solid #ccc;background:#fff;box-shadow:none;} .noprint{display:none !important;} .mut{color:#444;} td{border-bottom:1px solid #ccc;} }
+.etapas{width:100%;margin:14px 0 6px;font-size:14px}.etapas td{padding:6px 0;border-bottom:1px solid rgba(154,117,38,.18)}
 </style>
 </head>
 <body>
@@ -86,8 +87,14 @@
   <section id="tela-resumo" class="hide">
     <div class="card">
       <p class="mut">Estimativa para o seu escritório</p>
-      <div class="big" id="res-faixa"></div>
-      <p class="mut">por mês, em clientes que podem estar chegando e não sendo atendidos a tempo.</p>
+      <div class="big" id="res-ano"></div>
+      <p class="mut">por ano que podem estar se perdendo no atendimento <span id="res-mes"></span>.</p>
+      <table class="etapas">
+        <tr><td>1. Contatos sem resposta a tempo</td><td class="r" id="res-e1"></td></tr>
+        <tr><td>2. Contatos respondidos que somem sem acompanhamento</td><td class="r" id="res-e2"></td></tr>
+        <tr><td>Consultas que deixam de acontecer</td><td class="r" id="res-cons"></td></tr>
+        <tr><td>Casos que poderiam fechar com essas pessoas</td><td class="r" id="res-casos"></td></tr>
+      </table>
       <p><span class="badge" id="res-badge"></span></p>
       <p id="res-classe-texto"></p>
       <p><strong>Onde está o maior vazamento:</strong> <span id="res-vazamento"></span></p>
@@ -102,13 +109,20 @@
       <h2>A conta</h2>
       <table>
         <tr><td>Contatos por mês (faixa informada)</td><td class="r" id="rel-leads"></td></tr>
-        <tr><td>Parcela que não recebe resposta a tempo (premissa, de acordo com a resposta sobre tempo de resposta)</td><td class="r" id="rel-parcela"></td></tr>
-        <tr><td>Taxa de conversão de contato em cliente (de 5% a 12%)</td><td class="r">5% a 12%</td></tr>
+        <tr><td>Parcela que não recebe resposta a tempo (premissa, conforme o tempo de resposta)</td><td class="r" id="rel-parcela"></td></tr>
+        <tr><td><strong>1. Contatos sem resposta a tempo</strong></td><td class="r" id="rel-e1"></td></tr>
+        <tr><td>Parcela dos respondidos que some sem acompanhamento (premissa, conforme o follow-up)</td><td class="r" id="rel-parcf"></td></tr>
+        <tr><td><strong>2. Contatos que somem sem acompanhamento</strong></td><td class="r" id="rel-e2"></td></tr>
         <tr><td>Valor da sua primeira consulta (faixa informada)</td><td class="r" id="rel-ticket"></td></tr>
+        <tr><td><strong>Consultas que deixam de acontecer</strong></td><td class="r" id="rel-cons"></td></tr>
+        <tr><td>Taxa de conversão de contato em cliente</td><td class="r">5% a 12%</td></tr>
+        <tr><td>Valor médio de um caso fechado (faixa informada)</td><td class="r" id="rel-honor"></td></tr>
+        <tr><td><strong>3. Casos que poderiam fechar com essas pessoas</strong></td><td class="r" id="rel-casos"></td></tr>
         <tr><td><strong>Perda estimada por mês</strong></td><td class="r"><strong id="rel-faixa"></strong></td></tr>
-        <tr><td>Clientes que podem estar sendo perdidos por mês</td><td class="r" id="rel-clientes"></td></tr>
+        <tr><td><strong>Perda estimada por ano</strong></td><td class="r"><strong id="rel-ano"></strong></td></tr>
+        <tr><td>Clientes que podem estar sendo perdidos por ano</td><td class="r" id="rel-clientes"></td></tr>
       </table>
-      <p class="aviso">Mínimo: menor conversão e menor valor de consulta da faixa. Máximo: maior conversão e maior valor da faixa. A taxa de conversão vem do blog da Projuris (fonte comercial). A parcela sem resposta a tempo é premissa nossa, que será ajustada com os primeiros casos reais.</p>
+      <p class="aviso">Considera que cada contato sem resposta ou sem acompanhamento marcaria uma consulta; nem todos marcariam. Mínimo: menor número de pessoas, menor conversão e menores valores das faixas. Máximo: maior número de pessoas, maior conversão e maiores valores. A taxa de conversão vem do blog da Projuris (fonte comercial). As parcelas sem resposta e sem acompanhamento são premissas nossas, que serão ajustadas com os primeiros casos reais.</p>
 
       <h2>Onde está o vazamento</h2>
       <ul id="rel-vazamentos"></ul>
@@ -152,10 +166,10 @@ const PERGUNTAS = [
     ]},
   { id:"followup", titulo:"Quem não fecha na primeira conversa recebe um novo contato?",
     opcoes:[
-      {t:"Sempre, em até 24 horas e de novo depois", p:0},
-      {t:"Às vezes", p:1},
-      {t:"Raramente", p:2},
-      {t:"Nunca", p:3}
+      {t:"Sempre, em até 24 horas e de novo depois", pf:0.05, p:0},
+      {t:"Às vezes", pf:0.15, p:1},
+      {t:"Raramente", pf:0.30, p:2},
+      {t:"Nunca", pf:0.50, p:3}
     ]},
   { id:"registro", titulo:"Onde os contatos ficam registrados?",
     opcoes:[
@@ -177,6 +191,13 @@ const PERGUNTAS = [
       {t:"De R$ 300 a R$ 600", low:300, high:600, p:0},
       {t:"De R$ 600 a R$ 1.000", low:600, high:1000, p:0},
       {t:"Acima de R$ 1.000", low:1000, high:1500, p:0}
+    ]},
+  { id:"honorarios", titulo:"Quanto vale, em média, um caso fechado (honorários)?",
+    opcoes:[
+      {t:"Até R$ 2.000", low:1000, high:2000, p:0},
+      {t:"De R$ 2.000 a R$ 5.000", low:2000, high:5000, p:0},
+      {t:"De R$ 5.000 a R$ 10.000", low:5000, high:10000, p:0},
+      {t:"Acima de R$ 10.000", low:10000, high:15000, p:0}
     ]}
 ];
 
@@ -194,6 +215,7 @@ let resultado = null;
 
 const $ = (id) => document.getElementById(id);
 const brl = (n) => "R$ " + Math.round(n).toLocaleString("pt-BR");
+const faixaPessoas = (a, b) => (a === b ? a : a + " a " + b) + ((b === 1) ? " pessoa/mês" : " pessoas/mês");
 
 $("btn-iniciar").onclick = () => {
   const nome = $("nome").value.trim();
@@ -239,18 +261,31 @@ $("btn-voltar").onclick = () => { if (idx > 0) { idx--; mostrarPergunta(); } };
 function calcular(){
   const leads = respostas.volume.v;
   const parc = respostas.tempo.parc;
-  const tLow = respostas.ticket.low;
-  const tHigh = respostas.ticket.high;
-  const perdaMin = leads * parc * CONFIG.CONVERSAO_MIN * tLow;
-  const perdaMax = leads * parc * CONFIG.CONVERSAO_MAX * tHigh;
-  const clientesMin = leads * parc * CONFIG.CONVERSAO_MIN;
-  const clientesMax = leads * parc * CONFIG.CONVERSAO_MAX;
+  const parcF = respostas.followup.pf;
+  // Etapa 1: contatos que ficam sem resposta a tempo (pessoas inteiras)
+  const semResp = leads * parc;
+  const e1Min = Math.max(1, Math.floor(semResp)), e1Max = Math.max(1, Math.ceil(semResp));
+  // Etapa 2: contatos respondidos que somem sem acompanhamento
+  const semAcomp = (leads - semResp) * parcF;
+  const e2Min = Math.floor(semAcomp), e2Max = Math.ceil(semAcomp);
+  const pessoasMin = e1Min + e2Min, pessoasMax = e1Max + e2Max;
+  // Consultas que deixam de acontecer
+  const consMin = pessoasMin * respostas.ticket.low;
+  const consMax = pessoasMax * respostas.ticket.high;
+  // Etapa 3: casos que poderiam fechar com essas pessoas
+  const casosMin = pessoasMin * CONFIG.CONVERSAO_MIN * respostas.honorarios.low;
+  const casosMax = pessoasMax * CONFIG.CONVERSAO_MAX * respostas.honorarios.high;
+  const perdaMin = consMin + casosMin;
+  const perdaMax = consMax + casosMax;
+  const clientesMin = pessoasMin * CONFIG.CONVERSAO_MIN;
+  const clientesMax = pessoasMax * CONFIG.CONVERSAO_MAX;
   const chaves = ["tempo","followup","registro","canal"];
   const score = chaves.reduce((s,k)=> s + respostas[k].p, 0);
   const classe = score >= 9 ? "A" : score >= 5 ? "B" : "C";
   const maior = chaves.filter(k => respostas[k].p > 0).sort((a,b) => respostas[b].p - respostas[a].p)[0];
   return {
-    leads, parc, tLow, tHigh, perdaMin, perdaMax,
+    leads, parc, parcF, e1Min, e1Max, e2Min, e2Max, pessoasMin, pessoasMax,
+    consMin, consMax, casosMin, casosMax, perdaMin, perdaMax,
     clientesMin, clientesMax, score, classe,
     vazamentos: chaves.filter(k => respostas[k].p > 0).map(k => TEXTO_VAZAMENTO[k]),
     principal: maior ? TEXTO_VAZAMENTO[maior] : "seu atendimento está bem organizado; o próximo ganho está no volume de contatos."
@@ -267,7 +302,12 @@ function mostrarResumo(){
   resultado = calcular();
   $("tela-perguntas").classList.add("hide");
   $("tela-resumo").classList.remove("hide");
-  $("res-faixa").textContent = brl(resultado.perdaMin) + " a " + brl(resultado.perdaMax);
+  $("res-ano").textContent = brl(resultado.perdaMin * 12) + " a " + brl(resultado.perdaMax * 12);
+  $("res-mes").textContent = "(" + brl(resultado.perdaMin) + " a " + brl(resultado.perdaMax) + " por mês)";
+  $("res-e1").textContent = faixaPessoas(resultado.e1Min, resultado.e1Max);
+  $("res-e2").textContent = faixaPessoas(resultado.e2Min, resultado.e2Max);
+  $("res-cons").textContent = brl(resultado.consMin) + " a " + brl(resultado.consMax) + "/mês";
+  $("res-casos").textContent = brl(resultado.casosMin) + " a " + brl(resultado.casosMax) + "/mês";
   $("res-badge").textContent = "Classe " + resultado.classe;
   $("res-badge").className = "badge " + resultado.classe;
   $("res-classe-texto").textContent = TEXTO_CLASSE[resultado.classe];
@@ -289,8 +329,15 @@ function preencherRelatorio(r){
   $("rel-leads").textContent = respostas.volume.t;
   $("rel-parcela").textContent = Math.round(r.parc * 100) + "%";
   $("rel-ticket").textContent = respostas.ticket.t;
-  $("rel-faixa").textContent = brl(r.perdaMin) + " a " + brl(r.perdaMax) + " por mês";
-  $("rel-clientes").textContent = r.clientesMin.toFixed(1).replace(".", ",") + " a " + r.clientesMax.toFixed(1).replace(".", ",") + " por mês";
+  $("rel-e1").textContent = faixaPessoas(r.e1Min, r.e1Max);
+  $("rel-parcf").textContent = Math.round(r.parcF * 100) + "%";
+  $("rel-e2").textContent = faixaPessoas(r.e2Min, r.e2Max);
+  $("rel-cons").textContent = brl(r.consMin) + " a " + brl(r.consMax);
+  $("rel-honor").textContent = respostas.honorarios.t;
+  $("rel-casos").textContent = brl(r.casosMin) + " a " + brl(r.casosMax);
+  $("rel-faixa").textContent = brl(r.perdaMin) + " a " + brl(r.perdaMax);
+  $("rel-ano").textContent = brl(r.perdaMin * 12) + " a " + brl(r.perdaMax * 12);
+  $("rel-clientes").textContent = Math.max(1, Math.round(r.clientesMin * 12)) + " a " + Math.max(1, Math.round(r.clientesMax * 12)) + " por ano";
   const ul = $("rel-vazamentos");
   ul.innerHTML = "";
   (r.vazamentos.length ? r.vazamentos : ["nenhum vazamento grande apareceu nas suas respostas."]).forEach(t => {
@@ -316,6 +363,11 @@ function enviarLead(r){
     ticket_faixa: respostas.ticket.t,
     perda_min: Math.round(r.perdaMin),
     perda_max: Math.round(r.perdaMax),
+    perda_ano_min: Math.round(r.perdaMin * 12),
+    perda_ano_max: Math.round(r.perdaMax * 12),
+    honorarios_faixa: respostas.honorarios.t,
+    pessoas_sem_resposta: r.e1Min + " a " + r.e1Max,
+    pessoas_sem_acompanhamento: r.e2Min + " a " + r.e2Max,
     data: new Date().toISOString()
   };
   try {
